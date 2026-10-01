@@ -141,6 +141,7 @@ flags.DEFINE_boolean('use_precomputed_msas', True, 'Whether to read MSAs that '
                      'runs that are to reuse the MSAs. WARNING: This will not '
                      'check if the sequence, database or configuration have '
                      'changed.')
+flags.DEFINE_string('suffix','','suffix to all model output, added before model counter.')
 flags.DEFINE_boolean('seq_only', False,'Exit after sequence searches')
 flags.DEFINE_boolean('no_templates', False,'Will skip templates faster than using the date')
 flags.DEFINE_integer('max_recycles', 3,'Max recycles')
@@ -171,6 +172,7 @@ flags.DEFINE_list('keys_to_keep', None, 'specify which keys to keep in the resul
                                         "'distogram', 'experimentally_resolved', 'masked_msa','aligned_confidence_probs'")
 flags.DEFINE_float('msa_rand_fraction', 0, 'Level of MSA randomization (0-1)', lower_bound=0, upper_bound=1)
 flags.DEFINE_enum('method', 'afsample2', ['afsample2', 'speachaf', 'vanilla', 'msasubsampling', 'afsample'], 'Choose method from <afsample2, speachaf, vanilla, msasubsampling, afsample>')
+flags.DEFINE_integer('max_extra_msa', None, 'Max extra msa for msasubsampling method. Only used if --method=msasubsampling')
 #flags.DEFINE_enum('msa_perturbation_mode', 'random', ['random', 'profile'], 'msa_perturbation_mode')
 flags.DEFINE_string('msa_perturbation_profile', None, 'A file containing the frequency for the residues that could be randomized')
 flags.DEFINE_boolean('use_precomputed_features', False, 'Whether to use precomputed msafeatures')
@@ -399,9 +401,13 @@ def predict_structure(
     elif FLAGS.method=='msasubsampling':  
       # Set msasubsampling prarmeters for current runner
       # Adapted form MSA subsampling implementaion (https://elifesciences.org/articles/75751
-      max_extra_msas = [16, 32, 64, 128, 256, 512, 1024, 5120]
-      region = (model_index * len(max_extra_msas)) // num_models
-      max_extra_msa = max_extra_msas[region]
+      if FLAGS.max_extra_msa is not None:
+        max_extra_msa = FLAGS.max_extra_msa
+      else: #This only works if only one model is used,
+        max_extra_msas = [16, 32, 64, 128, 256, 512, 1024, 5120]
+        region = (model_index * len(max_extra_msas)) // num_models
+        max_extra_msa = max_extra_msas[region]
+
       model_runner.config.data.common.max_extra_msa = int(max_extra_msa)
       model_runner.config.data.eval.max_msa_clusters = int(min(max_extra_msa / 2, 512))
 
@@ -454,6 +460,7 @@ def predict_structure(
     ################################### 
     # AFvanilla/AFsample
     ###################################
+    #BW TODO: Make sure dropout is true when method is afsample.
     elif FLAGS.method in ('vanilla', 'afsample'):   # No randomization
       Path(f"{output_dir}/{FLAGS.method}").mkdir(parents=True, exist_ok=True)
       if model_runner.config.model.global_config.eval_dropout:
@@ -734,10 +741,10 @@ def main(argv):
       profiles = glob.glob(FLAGS.msa_perturbation_profile+f'/{fasta_names[0]}_*.txt')
       logging.info(f'Found {len(profiles)} perturbation profiles')
       for i in range(FLAGS.nstruct_start, int((num_predictions_per_model+1)/56)):
-        model_runners[f'{model_name}_pred_{i}'] = model_runner
+        model_runners[f'{model_name}{FLAGS.suffix}_pred_{i}'] = model_runner
     else:
       for i in range(FLAGS.nstruct_start, num_predictions_per_model+1):
-        model_runners[f'{model_name}_pred_{i}'] = model_runner
+        model_runners[f'{model_name}{FLAGS.suffix}_pred_{i}'] = model_runner
 
   logging.info('Have %d models: %s', len(model_runners),
                list(model_runners.keys()))

@@ -44,7 +44,7 @@ SPROT_UNZIPPED_BASENAME="${SPROT_BASENAME%.gz}"
 mkdir --parents "${ROOT_DIR}"
 aria2c "${TREMBL_SOURCE_URL}" --dir="${ROOT_DIR}"
 aria2c "${SPROT_SOURCE_URL}" --dir="${ROOT_DIR}"
-pushd "${ROOT_DIR}"
+#pushd "${ROOT_DIR}"
 gunzip "${ROOT_DIR}/${TREMBL_BASENAME}"
 gunzip "${ROOT_DIR}/${SPROT_BASENAME}"
 
@@ -52,4 +52,4 @@ gunzip "${ROOT_DIR}/${SPROT_BASENAME}"
 cat "${ROOT_DIR}/${SPROT_UNZIPPED_BASENAME}" >> "${ROOT_DIR}/${TREMBL_UNZIPPED_BASENAME}"
 mv "${ROOT_DIR}/${TREMBL_UNZIPPED_BASENAME}" "${ROOT_DIR}/uniprot.fasta"
 rm "${ROOT_DIR}/${SPROT_UNZIPPED_BASENAME}"
-popd
+#popd
